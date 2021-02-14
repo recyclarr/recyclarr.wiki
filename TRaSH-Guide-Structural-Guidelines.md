@@ -8,67 +8,78 @@ on how the python script is implemented currently.
   A phrase that is included in Sonarr release profiles under either the "Preferred", "Must Contain",
   or "Must Not Contain" sections. In the TRaSH guides these are regular expressions.
 
-# Current Parsing Behavior
+* **Ignored**<br>
+  The API term for "Must Not Contain"
 
-At the moment, the script parses markdown documents directly. The document is processed line by
-line. It searches for information using the following logic:
+* **Required**<br>
+  The API term for "Must Contain"
 
-1. Each header is parsed and its depth (number of `#` characters) is recorded.
+* **Category**<br>
+  Refers to any of the different "sections" in a release profile where terms may be stored. "Must
+  Not Contain" (ignored), "Must Contain" (required), and "Preferred".
 
-   Header names are captured for future use. However, headers with the phrase "Must Contain", "Must
-   Not Contain", or "Preferred" are treated in a special way. If any of these are found, it sets a
-   flag controlling where any future information is stored in Sonarr.
+* **Mentions**<br>
+  This generally refers to any human-readable way of stating something that the script relies on for
+  parsing purposes.
 
-1. If no special header (as described above) is found, the default state is to always process
-   content between headers as if it is under a "Preferred" subheading.
+# Structural Guidelines
 
-Depending on the results of this search, further logic changes. Each sub section below will describe
-how the searching logic behaves for each scenario.
+Different types of TRaSH guides are parsed in their own unique way, mostly because the data set is
+different. In order to ensure the script continues to be reliable, it's important to ensure that the
+structure of the guides does not change. The following sections outline various guidelines to help
+achieve this goal.
 
-## "Preferred" Search
+Note that all parsing happens directly on the markdown files themselves from the TRaSH github
+repository. Those files are processed one line at a time. Defined rules will apply on a per-line
+basis.
 
-1. A search is performed for a score. The word "score" (case insensitive) must be followed by a
-   number in square brackets. For example:
+## Sonarr Release Profiles
 
-   > The score is [100]
+1. **Headers define release profiles.**
 
-   If more than one score is present on a single line, only the first is used. For example, the
-   score used in the below example is `10`:
+   A header with the phrase `Release Profile` in it will start a new release profile. The header
+   name may contain other keywords before or after that phrase, such as `First Release Profile`.
+   This header name in its entirety will be used as part of the release profile name when the data
+   is pushed to Sonarr.
 
-   > The score could be [10] or [-10]
+1. **Fenced code blocks must *only* contain ignored, required, or preferred terms.**
 
-1. If we have a score, any terms within one or more fenced code blocks are captured. Fenced code
-   blocks are defined as any content between a set of triple backticks (` ``` `). Each line within a
-   fenced code block is treated as one term. The previously found score is assigned to each term
-   captured in this manner. As an example, consider this markdown:
+   Between headers, fenced code blocks indicate the terms that will be captured and pushed to Sonarr
+   for any given type of category (required, preferred, or ignored). There may be more than one
+   fenced code block, and each fenced code block may have more than one line inside of it. Each line
+   inside of a fenced code block is treated as 1 single term. Commas at the end of each line are
+   removed, if they are present.
 
-   ````md
-   Each of these gets a score of [100]:
+1. **For preferred terms, a score must be mentioned prior to the first fenced code block.**
 
-   ```
-   term1
-   term2
-   ```
-   ````
+   Each separate line in the markdown file is inspected for the word `score` followed by a number
+   inside square brackets, such as `[100]`. If found, the score between the brackets is captured and
+   applied to any future terms found within fenced code blocks. Between fenced code blocks under the
+   same heading, a new score using these same rules may be mentioned to change it again.
 
-   In the above example, a release profile will receive two preferred terms: `term1` with a score of
-   100 and `term2` also with a score of 100.
+   Terms mentioned prior to a score being set are discarded.
 
-Some gotchas to be aware of:
+1. **Categories shall be specified before the first fenced code block.**
 
-* If a new score is found after a fenced code block but before a new header, terms continue to be
-  captured under the last seen (newest) score.
-* Any previously captured score is reset when a new header is reached.
-* If a fenced code block of terms appears before the first score is found, those terms are
-  discarded/ignored.
+   Categories are technically optional; if one is never explicitly mentioned in the guide, the
+   default is "Preferred". Depending on the category, certain requirements change. At the moment, if
+   "Preferred" is used, this also requires a score. However "Must Not Contain" and "Must Contain" do
+   not require a score.
 
-## "Must Not Contain" Search
+   A category must mentioned as one of the following phrases (case insensitive):
 
-Similar to the preferred search, except this time we do not search for a score. But any terms, one
-per line, between fenced code blocks is searched for and placed in the "Must not contain" section of
-a release profile.
+   * `Preferred`
+   * `Must Not Contain`
+   * `Must Contain`
 
-## "Must Contain" Search
+   These phrases may appear in nested headers, normal lines, and may even appear along side of a
+   line that defines a score (e.g. `Insert these as "Preferred" with a score of [100]`)
 
-Identical to "Must Not Contain" search, except that found terms are added to the "Must Contain"
-section of the release profile.
+1. **"Include Preferred when Renaming" may be optionally set via mention.**
+
+   If you wish to control the checked/unchecked state of the "Include Preferred when Renaming"
+   option in a release profile, simply mention the phrase `include preferred` (case-insensitive) on
+   any single line. This marks it as "CHECKED". If it also finds the word `not` on that same line,
+   it will instead be marked "UNCHECKED".
+
+   This is optional and the default is always "UNCHECKED".
