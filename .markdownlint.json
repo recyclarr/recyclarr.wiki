@@ -1,4 +1,11 @@
 {
-  "extends": "../.markdownlint.json",
+  "default": true,
+  "line-length": {
+    "line_length": 100,
+    "tables": false
+  },
+  "no-inline-html": {
+    "allowed_elements": ["br"]
+  },
   "first-line-heading": false
 }
