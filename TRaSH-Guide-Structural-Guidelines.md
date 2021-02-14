@@ -15,23 +15,23 @@ on how the python script is implemented currently.
   The API term for "Must Contain"
 
 * **Category**<br>
-  Refers to any of the different "sections" in a release profile where terms may be stored. "Must
-  Not Contain" (ignored), "Must Contain" (required), and "Preferred".
+  Refers to any of the different "sections" in a release profile where terms may be stored. Includes
+  "Must Not Contain" (ignored), "Must Contain" (required), and "Preferred".
 
-* **Mentions**<br>
+* **Mention**<br>
   This generally refers to any human-readable way of stating something that the script relies on for
   parsing purposes.
 
 # Structural Guidelines
 
 Different types of TRaSH guides are parsed in their own unique way, mostly because the data set is
-different. In order to ensure the script continues to be reliable, it's important to ensure that the
-structure of the guides does not change. The following sections outline various guidelines to help
-achieve this goal.
+different. In order to ensure the script continues to be reliable, it's important that the structure
+of the guides do not change. The following sections outline various guidelines to help achieve this
+goal.
 
 Note that all parsing happens directly on the markdown files themselves from the TRaSH github
-repository. Those files are processed one line at a time. Defined rules will apply on a per-line
-basis.
+repository. Those files are processed one line at a time. Guidelines will apply on a per-line basis,
+unless otherwise stated.
 
 ## Sonarr Release Profiles
 
@@ -72,8 +72,8 @@ basis.
    * `Must Not Contain`
    * `Must Contain`
 
-   These phrases may appear in nested headers, normal lines, and may even appear along side of a
-   line that defines a score (e.g. `Insert these as "Preferred" with a score of [100]`)
+   These phrases may appear in nested headers, normal lines, and may even appear inside the same
+   line that defines a score (e.g. `Insert these as "Preferred" with a score of [100]`).
 
 1. **"Include Preferred when Renaming" may be optionally set via mention.**
 
@@ -83,3 +83,18 @@ basis.
    it will instead be marked "UNCHECKED".
 
    This is optional and the default is always "UNCHECKED".
+
+### Release Profile Naming
+
+The script procedurally generates a name for release profiles it creates. For the following example:
+
+```txt
+[Trash] Anime - First Release Profile
+```
+
+The name is generated as follows:
+
+* `Anime` comes from the guide type (could be `WEB-DL`)
+* `First Release Profile` is directly from one of the headers in the anime guide
+* `[Trash]` is used by the script to mean "This release profile is controlled by the script". This
+  is to separate it from any manual ones the user has defined, which the script will not touch.
